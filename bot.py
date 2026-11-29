@@ -30,7 +30,7 @@ def api(method, payload=None):
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:500]
-        raise RuntimeError(f"Telegram API HTTP {exc.code}: {detail}") from exc
+        raise RuntimeError(f"Telegram API HTTP {exc.code}: {detail}") from None
     if not result.get("ok"):
         raise RuntimeError("Telegram API error: " + str(result.get("description", "unknown error")))
     return result.get("result")
@@ -92,7 +92,12 @@ def handle_robert(message, command, args, username):
         if not args.strip():
             send_message(chat_id, "لطفاً متن درخواست را بعد از /support بنویس.", message_id)
         else:
-            api("sendMessage", {"chat_id": str(OWNER_ID), "text": f"درخواست پشتیبانی از کاربر {message.get('from', {}).get('id')}:\n{args[:3500]}"})
+            try:
+                api("sendMessage", {"chat_id": str(OWNER_ID), "text": f"درخواست پشتیبانی از کاربر {message.get('from', {}).get('id')}:\n{args[:3500]}"})
+            except Exception:
+                log.exception("Could not forward support request to owner")
+                send_message(chat_id, "ارسال درخواست به مدیر ناموفق بود. لطفاً کمی بعد دوباره تلاش کن؛ مدیر باید ابتدا گفت‌وگوی خصوصی ربات را با /start فعال کند.", message_id)
+                return
             send_message(chat_id, "درخواستت برای مدیر ارسال شد.", message_id)
     else:
         send_message(chat_id, "برای راهنمایی /help را بفرست. برای ارتباط با مدیر از /support متن استفاده کن.", message_id)
